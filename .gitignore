@@ -1,0 +1,19 @@
+# Local Python environment and generated interpreter files
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.py[cod]
+
+# Local credentials
+.env
+
+# Local input data, extracted data, and generated outputs
+/data/
+/results/
+/docs/
+/Plan_techniczny_GIOS_szeregi_czasowe.pdf
+
+# Spark runtime artifacts
+/spark-warehouse/
+/metastore_db/

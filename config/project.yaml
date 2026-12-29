@@ -1,0 +1,42 @@
+project:
+  name: "Analiza wieloletnich danych jakości powietrza GIOŚ"
+  start_year: 2015
+  end_year: 2024
+  time_zone_source: "CET"
+  pollutants:
+    - PM10
+    - PM2.5
+    - NO2
+    - SO2
+    - O3
+
+paths:
+  raw: "data/raw/gios"
+  extracted: "data/extracted"
+  processed: "data/processed"
+  parquet: "data/parquet"
+  results: "results"
+
+quality:
+  minimum_daily_observations: null
+  duplicate_resolution: "report_before_decision"
+  missing_values: "null"
+
+benchmark:
+  repetitions: 5
+  warmup_repetitions: 1
+  workload:
+    - Q1
+    - Q2
+    - Q3
+    - Q4
+
+postgres:
+  host: "localhost"
+  port: 5432
+  database: "gios"
+
+spark:
+  app_name: "GIOS-Benchmark"
+  master: "local[*]"
+  shuffle_partitions: 8
