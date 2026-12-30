@@ -6,15 +6,19 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import text
 
+from src.config import load_config
 from src.postgres_loader import postgres_engine
 
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "results" / "tables"
 OUTPUT.mkdir(parents=True, exist_ok=True)
+MINIMUM_DAILY_OBSERVATIONS = int(
+    load_config()["quality"]["minimum_daily_observations"]
+)
 
 QUERIES = {
-    "q1_daily": """
+    "q1_daily": f"""
         WITH daily AS (
             SELECT station_id, sensor_id, pollutant_code,
                    CAST(measurement_ts AS date) AS measurement_date,
@@ -29,7 +33,7 @@ QUERIES = {
         SELECT station_id, sensor_id, pollutant_code, measurement_date,
                average_value, observation_count, range_start, range_end
         FROM daily
-        WHERE observation_count >= 18
+        WHERE observation_count >= {MINIMUM_DAILY_OBSERVATIONS}
         ORDER BY station_id, sensor_id, pollutant_code, measurement_date
     """,
     "q1_monthly": """

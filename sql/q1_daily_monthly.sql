@@ -1,5 +1,5 @@
 -- Q1: dobowa i miesięczna agregacja
--- Parametr minimum_observations zostaje ustalony po analizie rozdzielczości.
+-- :minimum_daily_observations is configured in config/project.yaml.
 WITH daily AS (
     SELECT
         station_id,

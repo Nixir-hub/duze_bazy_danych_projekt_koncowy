@@ -1,0 +1,6 @@
+engine,task,rows,seconds
+PostgreSQL,q1_daily,1987572,128.5755291999085
+PostgreSQL,q1_monthly,67335,171.16659460007213
+PostgreSQL,q2_annual,5670,158.00299979990814
+PostgreSQL,q3_seasonal,67335,35.10009020008147
+PostgreSQL,q4_moving_30d,2017670,98.44726809998974

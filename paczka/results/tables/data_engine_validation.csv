@@ -1,0 +1,3 @@
+engine,rows,distinct_keys,notes
+PostgreSQL,49704090,49704090,"Liczba wierszy i unikalnych kluczy po imporcie COPY"
+Spark/Parquet,49704090,,"Liczba wierszy odczytana z partycji Parquet przez Spark 4.2"

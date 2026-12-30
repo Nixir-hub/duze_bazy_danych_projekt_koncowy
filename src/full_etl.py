@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import time
 from pathlib import Path
 
 import pandas as pd
@@ -113,7 +112,18 @@ def build_full_dataset(
     for year in range(start_year, end_year + 1):
         archive = archive_for_year(raw_dir, year)
         if archive is None:
-            report_rows.append({"year": year, "status": "missing_archive"})
+            report_rows.append({
+                "year": year,
+                "pollutant": None,
+                "file": None,
+                "rows": 0,
+                "non_null_values": 0,
+                "sensors": 0,
+                "duplicate_key_rows": 0,
+                "start": None,
+                "end": None,
+                "status": "missing_archive",
+            })
             continue
 
         for pollutant in ("PM10", "PM25", "NO2", "SO2", "O3"):
@@ -122,11 +132,17 @@ def build_full_dataset(
                 report_rows.append({
                     "year": year,
                     "pollutant": pollutant,
+                    "file": None,
+                    "rows": 0,
+                    "non_null_values": 0,
+                    "sensors": 0,
+                    "duplicate_key_rows": 0,
+                    "start": None,
+                    "end": None,
                     "status": "missing_member",
                 })
                 continue
 
-            started = time.perf_counter()
             frame = read_gios_wide_workbook(archive, member)
             frame["pollutant_code"] = frame["pollutant_code"].replace({
                 "PM25": "PM2.5",
@@ -147,10 +163,16 @@ def build_full_dataset(
             report_rows.append({
                 "year": year,
                 "pollutant": pollutant,
-                "member": member,
+                "file": f"{pollutant_name}_1g.parquet",
                 "rows": len(frame),
                 "non_null_values": int(frame["value"].notna().sum()),
-                "seconds": round(time.perf_counter() - started, 3),
+                "sensors": int(frame["sensor_id"].nunique()),
+                "duplicate_key_rows": int(frame.duplicated(
+                    ["station_id", "sensor_id", "pollutant_code", "measurement_ts"],
+                    keep=False,
+                ).sum()),
+                "start": frame["measurement_ts"].min(),
+                "end": frame["measurement_ts"].max(),
                 "status": "ok",
             })
 

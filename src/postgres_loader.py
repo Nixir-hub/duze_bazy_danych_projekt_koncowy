@@ -7,15 +7,19 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine, text
 
+from src.config import load_config
+
 
 def postgres_engine():
+    config = load_config()["postgres"]
+    default_host = "postgres" if Path("/workspace").exists() else config["host"]
     return create_engine(
         "postgresql+psycopg://"
         f"{os.getenv('POSTGRES_USER', 'gios')}:"
         f"{os.getenv('POSTGRES_PASSWORD', 'gios')}@"
-        f"{os.getenv('POSTGRES_HOST', 'localhost')}:"
-        f"{os.getenv('POSTGRES_PORT', '5432')}/"
-        f"{os.getenv('POSTGRES_DB', 'gios')}"
+        f"{os.getenv('POSTGRES_HOST', default_host)}:"
+        f"{os.getenv('POSTGRES_PORT', config['port'])}/"
+        f"{os.getenv('POSTGRES_DB', config['database'])}"
     )
 
 
@@ -55,6 +59,54 @@ def create_schema(engine):
     with engine.begin() as connection:
         for statement in statements:
             connection.execute(text(statement))
+
+
+def load_station_sensor_dimension(
+    engine,
+    processed_dir: str | Path,
+) -> tuple[int, int]:
+    processed_dir = Path(processed_dir)
+    stations = pd.read_parquet(processed_dir / "dim_station.parquet")
+    sensors = pd.read_parquet(processed_dir / "dim_sensor.parquet")
+    station_columns = [
+        "station_id", "station_name", "location_name",
+        "voivodeship", "latitude", "longitude",
+    ]
+    dimension = sensors.merge(
+        stations[station_columns],
+        on="station_id",
+        how="left",
+        validate="many_to_one",
+        suffixes=("_sensor", "_station"),
+    )
+    dimension = pd.DataFrame({
+        "station_id": dimension["station_id"],
+        "sensor_id": dimension["sensor_id"],
+        "station_name": dimension["station_name"],
+        "location_name": dimension["location_name"],
+        "voivodeship": dimension["voivodeship_station"].fillna(
+            dimension["voivodeship_sensor"]
+        ),
+        "latitude": dimension["latitude"],
+        "longitude": dimension["longitude"],
+        "measurement_type": dimension["measurement_type"],
+        "active_from": dimension["active_from"],
+        "active_to": dimension["active_to"],
+        "source_file": None,
+    })
+    missing_station_metadata = int(dimension["station_name"].isna().sum())
+
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM dim_station_sensor"))
+        dimension.to_sql(
+            "dim_station_sensor",
+            connection,
+            if_exists="append",
+            index=False,
+            chunksize=500,
+            method="multi",
+        )
+    return len(dimension), missing_station_metadata
 
 
 def copy_partition(conn, parquet_path: str | Path) -> int:

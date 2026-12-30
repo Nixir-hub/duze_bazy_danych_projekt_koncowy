@@ -1,16 +1,31 @@
 from __future__ import annotations
 
 import time
+import os
 from pathlib import Path
+import sys
 
 from pyspark.sql import SparkSession, functions as F, Window
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.config import load_config
+
+CONFIG = load_config()
+MINIMUM_DAILY_OBSERVATIONS = int(
+    CONFIG["quality"]["minimum_daily_observations"]
+)
 
 spark = (
     SparkSession.builder
-    .appName("GIOS-Q1-Q4")
-    .master("spark://gios-spark-master:7077")
-    .config("spark.sql.shuffle.partitions", "16")
+    .appName(CONFIG["spark"]["app_name"])
+    .master(os.getenv("SPARK_MASTER_URL", CONFIG["spark"]["master"]))
+    .config(
+        "spark.sql.shuffle.partitions",
+        str(CONFIG["spark"]["shuffle_partitions"]),
+    )
     .getOrCreate()
 )
 spark.sparkContext.setLogLevel("WARN")
@@ -45,7 +60,7 @@ q1_daily = (
         F.min("measurement_ts").alias("range_start"),
         F.max("measurement_ts").alias("range_end"),
     )
-    .filter(F.col("observation_count") >= 18)
+    .filter(F.col("observation_count") >= MINIMUM_DAILY_OBSERVATIONS)
 )
 run_task("q1_daily", q1_daily)
 

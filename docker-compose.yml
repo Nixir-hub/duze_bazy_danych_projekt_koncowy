@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16.16
     restart: unless-stopped
     environment:
       POSTGRES_DB: gios
@@ -53,6 +53,10 @@ services:
     container_name: gios-jupyter
     entrypoint: ["/opt/entrypoint.sh"]
     command: ["sleep", "infinity"]
+    environment:
+      POSTGRES_HOST: postgres
+      SPARK_MASTER_URL: spark://gios-spark-master:7077
+      PYTHONPATH: /opt/spark/python/lib/pyspark.zip:/opt/spark/python/lib/py4j-0.10.9.9-src.zip
     ports:
       - "8889:8888"
       - "4040:4040"

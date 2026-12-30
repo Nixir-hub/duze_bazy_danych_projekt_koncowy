@@ -1,77 +1,63 @@
 # Analiza wieloletnich danych jakości powietrza GIOŚ
 
-Projekt zawiera ETL oraz implementacje zadań Q1-Q4 w PostgreSQL i Apache Spark/Parquet dla pomiarów GIOŚ z lat 2015-2024.
+Projekt porównuje implementacje zadań analitycznych Q1-Q4 w PostgreSQL oraz Apache Spark/Parquet dla danych GIOŚ z lat 2015-2024.
 
-## Zawartość repozytorium
+## Struktura projektu
 
-- `src/` - ETL, walidacja i analizy
-- `sql/` - schemat PostgreSQL i zapytania Q1-Q4
-- `notebooks/` - notatniki do inwentaryzacji, ETL, analizy i demonstracji
-- `config/` - parametry projektu
-- `docker-compose.yml` - usługi PostgreSQL i Spark
-- `requirements.txt` - zależności Pythona
+- `data/raw/gios/` - niezmienione archiwa ZIP i metadane pobrane z GIOŚ
+- `data/extracted/` - rozpakowane kopie źródeł
+- `data/processed/` - dane kanoniczne i staging
+- `data/parquet/` - dane w formacie Parquet
+- `notebooks/` - inwentaryzacja, walidacja danych, ETL, analizy i prezentacja wyników
+- `src/` - wspólne funkcje Python
+- `sql/` - schemat, indeksy i zapytania Q1-Q4
+- `results/` - pomiary, tabele i wykresy
+- `config/` - parametry ścieżek, progi i konfiguracja benchmarku
+- `docs/` - materiały i końcowy raport PDF
 
-Repozytorium celowo nie zawiera danych, wyników, wykresów ani raportów. Katalogi `data/`, `results/` i `docs/` są lokalne i pomijane przez Git. Pobierz dane GIOŚ samodzielnie przed uruchomieniem ETL.
+## Status prac
 
-## Wymagania
+- [x] Pobranie archiwów i metadanych GIOŚ
+- [x] Wypełnienie manifestu i obliczenie SHA-256
+- [x] Rozpakowanie i inwentaryzacja
+- [x] Budowa modelu kanonicznych pomiarów
+- [x] Kontrola jakości i raport kompletności
+- [x] Implementacja PostgreSQL
+- [x] Implementacja Spark/Parquet
+- [x] Weryfikacja liczby rekordów obu wariantów
+- [x] Weryfikacja identycznych wyników Q1-Q4
+- [x] Pojedyncze pomiary Q1-Q4; pięć powtórzeń nie jest wymagane
+- [x] Analiza szeregów i wykresy
+- [x] Końcowy dokument PDF i demonstracja
 
-- Python 3.13
-- Docker Desktop z Docker Compose
-- Obraz laboratorium ODZD `bd-lab-spark-mongo:4.2.0` dostępny lokalnie
-- Wolne miejsce na pobrane dane i wygenerowane wyniki
+## Dane i zakres benchmarku
 
-## Uruchomienie na Windows
+Archiwa ZIP GIOŚ oraz plik metadanych nie są śledzone przez Git. Przed odtwarzaniem ETL umieść je w `data/raw/gios/`; notebook 00/01 sprawdzi manifest, rozmiary i SHA-256. Dla średniej dobowej przyjęto co najmniej 18 z 24 godzinnych obserwacji (75% doby). Benchmark konfiguruje jeden pomiar bez rozgrzewki; nie uruchamia pięciu powtórzeń.
 
-### 1. Przygotuj środowisko Python
+## Uruchomienie
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+jupyter notebook
 ```
 
-### 2. Pobierz dane GIOŚ
-
-Z Banku Danych Pomiarowych GIOŚ pobierz metadane stacji/stanowisk oraz roczne archiwa ZIP za lata 2015-2024. Zachowaj oryginalne pliki w:
-
-```text
-data/raw/gios/
-```
-
-ETL oczekuje pliku `Metadane oraz kody stacji i stanowisk pomiarowych.xlsx` oraz jednego archiwum ZIP dla każdego roku. Dane wejściowe nie są częścią repozytorium.
-
-### 3. Uruchom PostgreSQL i klaster Spark
+Uruchom PostgreSQL i usługi klastra Spark:
 
 ```powershell
 docker compose up -d postgres spark-master spark-worker-1 spark-worker-2 jupyter
-docker compose ps
 ```
 
-PostgreSQL działa lokalnie na porcie `5432`; interfejs Spark Master jest dostępny pod `http://localhost:8080`. Compose używa danych logowania przeznaczonych wyłącznie do lokalnego środowiska deweloperskiego. Nie wystawiaj ich do niezaufanej sieci.
-
-### 4. Przygotuj dane kanoniczne i uruchom analizy
+Obraz Spark zawiera zgodne środowisko Spark/PySpark 4.2.0 oraz JDK. Analizę Spark uruchamiaj przez notebook 04 (w kontenerze) albo poleceniem:
 
 ```powershell
-python -m src.full_etl
+docker exec -w /workspace gios-jupyter /opt/spark/bin/spark-submit src/run_spark_analysis.py
 ```
 
-Następnie uruchom `notebooks/03_postgresql.ipynb`, aby utworzyć schemat i załadować dane do PostgreSQL. Analizy PostgreSQL można też wykonać poleceniem:
+W razie zmiany ustawień usług wykonaj ponownie `docker compose up -d ...`; notebook PostgreSQL używa `localhost` przy uruchomieniu lokalnym, a wewnątrz kontenera nazwy usługi `postgres`.
 
-```powershell
-python -m src.run_postgres_analysis
-```
-
-Spark uruchamiaj wewnątrz kontenera, aby użyć wersji zgodnej z klastrem:
-
-```powershell
-docker exec gios-jupyter bash -lc "cd /workspace && /opt/spark/bin/spark-submit --master spark://gios-spark-master:7077 src/run_spark_analysis.py"
-```
-
-Wyniki są zapisywane lokalnie w `results/`, a dane pośrednie w `data/processed/`. Uruchom `src/finalize_analysis.py`, aby porównać wyniki obu silników i utworzyć wykresy.
-
-## Notatniki
-
-Uruchom Jupyter lokalnie poleceniem `jupyter lab`, a następnie otwieraj notatniki w kolejności:
+## Kolejność notatników
 
 1. `00_inwentaryzacja_danych.ipynb`
 2. `01_pobieranie_i_rozpakowanie.ipynb`
@@ -80,3 +66,5 @@ Uruchom Jupyter lokalnie poleceniem `jupyter lab`, a następnie otwieraj notatni
 5. `04_spark_parquet.ipynb`
 6. `05_benchmark.ipynb`
 7. `06_analiza_szeregow_czasowych.ipynb`
+
+Wszystkie skrypty i notebooki powinny pobierać parametry ze zmiennych środowiskowych i `config/project.yaml`, a nie z twardych ścieżek lokalnych.

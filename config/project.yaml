@@ -18,13 +18,13 @@ paths:
   results: "results"
 
 quality:
-  minimum_daily_observations: null
+  minimum_daily_observations: 18
   duplicate_resolution: "report_before_decision"
   missing_values: "null"
 
 benchmark:
-  repetitions: 5
-  warmup_repetitions: 1
+  repetitions: 1
+  warmup_repetitions: 0
   workload:
     - Q1
     - Q2
@@ -38,5 +38,5 @@ postgres:
 
 spark:
   app_name: "GIOS-Benchmark"
-  master: "local[*]"
-  shuffle_partitions: 8
+  master: "spark://gios-spark-master:7077"
+  shuffle_partitions: 16
