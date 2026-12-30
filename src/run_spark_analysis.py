@@ -115,6 +115,7 @@ window = (
 q4_moving = (
     daily.withColumn("moving_average_30d", F.avg("daily_average").over(window))
     .withColumn("measurement_days_in_window", F.count("*").over(window))
+    .drop("daily_average")
 )
 run_task("q4_moving_30d", q4_moving)
 

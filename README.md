@@ -32,7 +32,7 @@ Projekt porównuje implementacje zadań analitycznych Q1-Q4 w PostgreSQL oraz Ap
 
 ## Dane i zakres benchmarku
 
-Archiwa ZIP GIOŚ oraz plik metadanych nie są śledzone przez Git. Przed odtwarzaniem ETL umieść je w `data/raw/gios/`; notebook 00/01 sprawdzi manifest, rozmiary i SHA-256. Dla średniej dobowej przyjęto co najmniej 18 z 24 godzinnych obserwacji (75% doby). Benchmark konfiguruje jeden pomiar bez rozgrzewki; nie uruchamia pięciu powtórzeń.
+Archiwa ZIP GIOŚ oraz plik metadanych nie są śledzone przez Git. Przed odtwarzaniem ETL umieść je w `data/raw/gios/`; notebook 00/01 sprawdzi manifest, rozmiary i SHA-256. Dla średniej dobowej przyjęto co najmniej 18 z 24 godzinnych obserwacji (75% doby). Benchmark wykonuje jedną rozgrzewkę i pięć mierzonych powtórzeń każdego z pięciu zadań. Pomiar obejmuje pobranie/przetworzenie danych i zapis wyniku CSV; ETL, import do PostgreSQL i start klastra pozostają poza timerem.
 
 ## Uruchomienie
 
@@ -56,6 +56,40 @@ docker exec -w /workspace gios-jupyter /opt/spark/bin/spark-submit src/run_spark
 ```
 
 W razie zmiany ustawień usług wykonaj ponownie `docker compose up -d ...`; notebook PostgreSQL używa `localhost` przy uruchomieniu lokalnym, a wewnątrz kontenera nazwy usługi `postgres`.
+
+## Powtarzany benchmark
+
+Konfigurację pięciu pomiarów i jednej rozgrzewki ustawia `config/project.yaml`. Przed pierwszym uruchomieniem Spark po odtworzeniu kontenera doinstaluj zadeklarowany PyYAML do kontenera Jupyter:
+
+```powershell
+docker exec gios-jupyter python3 -m pip install "PyYAML>=6,<7"
+```
+
+Uruchom pomiary obu wariantów:
+
+```powershell
+python -m src.run_benchmark
+docker exec -w /workspace gios-jupyter /opt/spark/bin/spark-submit --master spark://gios-spark-master:7077 src/run_spark_benchmark.py
+```
+
+Surowe pomiary i podsumowania trafiają do `results/tables/`; ostatnie materializowane wyniki do `results/benchmark_materialized/`. Notebook `05_benchmark.ipynb` weryfikuje liczbę powtórzeń i prezentuje mediany oraz zakresy.
+
+## Powtarzany benchmark
+
+Konfigurację pięciu pomiarów i jednej rozgrzewki ustawia `config/project.yaml`. Przed pierwszym uruchomieniem Spark po odtworzeniu kontenera doinstaluj zadeklarowany PyYAML do kontenera Jupyter:
+
+```powershell
+docker exec gios-jupyter python3 -m pip install "PyYAML>=6,<7"
+```
+
+Uruchom pomiary obu wariantów:
+
+```powershell
+python -m src.run_benchmark
+docker exec -w /workspace gios-jupyter /opt/spark/bin/spark-submit --master spark://gios-spark-master:7077 src/run_spark_benchmark.py
+```
+
+Surowe pomiary i podsumowania trafiają do `results/tables/`; ostatnie materializowane wyniki do `results/benchmark_materialized/`. Notebook `05_benchmark.ipynb` weryfikuje liczbę powtórzeń i prezentuje mediany oraz zakresy.
 
 ## Kolejność notatników
 

@@ -23,8 +23,8 @@ quality:
   missing_values: "null"
 
 benchmark:
-  repetitions: 1
-  warmup_repetitions: 0
+  repetitions: 5
+  warmup_repetitions: 1
   workload:
     - Q1
     - Q2
